@@ -43,31 +43,31 @@ const { data, isPending, isError, error } = useQuery({
 _queryKey_ : [string]
 accepts an array of strings which helps with data caching
 
-_queryFn_ : () => Promise<any>
+<ins>_queryFn_</ins> : () => Promise<any>
 accepts a function which returns a promise. This function must handle the api calls, throw error and return response data.
 This function has object meta, signal, querykey. Signal is required to abort the request.
 
-_staleTime_: number
+<ins>_staleTime_</ins>: number
 It will wait for that time in secs before sending the request again. By default it's 0 secs.
 
-_gcTime_: number
+<ins>_gcTime_</ins>: number
 How long the data in cache will be kept along. default it is 5mins
 
-_enabled_: boolean
+<ins>_enabled_</ins>: boolean
 required to disable the query. When query is disabled, react query treats it as _isPending_ state.
 
 **Return Object**
 
-_data_: object
+<ins>_data_</ins>: object
 the returned data from function.
 
-_isPending_: boolean
+<ins>_isPending_</ins>: boolean
 if the data fetching is ongoing. This is also true if the query is disabled using _enabled_ flag.
 
-_isLoading_:
+<ins>_isLoading_</ins>:
 If the data fetching is loading. This will be false if query is disabled.
 
-_isError_: boolean
+<ins>_isError_</ins>: boolean
 if error occured
 
 error: object
