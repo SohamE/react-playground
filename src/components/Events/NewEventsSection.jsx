@@ -9,6 +9,8 @@ export default function NewEventsSection() {
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["events"], // for caching the data.
     queryFn: fetchEvents, // accepts a promise.
+    // staleTime: 5000,
+    // gcTime: 2000,
   });
 
   let content;
