@@ -40,7 +40,7 @@ const { data, isPending, isError, error } = useQuery({
 
 **Properties**
 
-_queryKey_ : [string]
+<ins>_queryKey_</ins> : [string]
 accepts an array of strings which helps with data caching
 
 <ins>_queryFn_</ins> : () => Promise<any>
