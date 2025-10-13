@@ -23,6 +23,8 @@ function App() {
 }
 ```
 
+## Data Fetching
+
 ### useQuery
 
 The useQuery hook allows us to fetch data with features like
@@ -38,7 +40,7 @@ const { data, isPending, isError, error } = useQuery({
 });
 ```
 
-**Properties**
+**Configuration**
 
 <ins>_queryKey_</ins> : [string]
 accepts an array of strings which helps with data caching
@@ -70,7 +72,7 @@ If the data fetching is loading. This will be false if query is disabled.
 <ins>_isError_</ins>: boolean
 if error occured
 
-error: object
+<ins>_error_</ins>: object
 The error object.
 
 ```
@@ -110,3 +112,107 @@ We can pass this signal param in our request call and this will help us to abort
 
 use _enabled_ property.
 if the query is disabled the _isPending_ state is true, which will add incorrect loader if loader is placed based on this state, instead use _isLoading_ state for adding loaders.
+
+## Data Submission
+
+### useMutation
+
+This hook is used for data submission.
+
+**Configuration**
+
+<ins>_mutationFn_</ins> : () => Promise<any>
+it accepts the function to submit data to api
+
+<ins>_onSuccess_</ins> : () => void
+function which will be called on success
+
+<ins>_onMutate_</ins> : () => void
+This will be called when mutate function is called, before response is fetched. It has access to the payload we send to the request.
+This helps to change the cached data with the new data that is being sent. If the request failed this rollsback.
+
+**Parameters**
+<ins>_mutate_</ins> : (payload) => void
+this mutate function is called when we want to send data with the parameters our function requires which we added in _mutationFn_
+
+<ins>_isPending_</ins>: boolean
+
+<ins>_isError_</ins>: boolean
+if error occured
+
+<ins>_error_</ins>: object
+The error object.
+
+### How to update data list when new data is added.
+
+Due to caching if we create a new data, the data list would not update until the fetch query is run again on page refresh/move from other tab/ etc. Hence when we add new data for a certain type we have to invalidate the data type's cache.
+
+The following example describes, when a new event is created, invalidate the cache for the query with query key ["events"]
+
+```
+const { mutate } = useMutation({
+  mutationFn: createNewEvent,
+  onSuccess: () => {
+    queryClient.ivalidateQueries({queryKey: ["events"], exact: true, refetchType: "none"})
+    navigate("/");
+  }
+})
+```
+
+if _exact_ is marked false, then all the query that includes the key "events" will be invalidated. Which is the right implementation ideally.
+
+_refretchType_: none, this stops refetch the data immediately after invalidation, and the data is only fetched when api call happens.
+
+### Optimistic update
+
+```
+const { mutate } = useMutation({
+  mutationFn: updateEvent,
+  onMutate: async (data) => {
+    const newEvent = data.event;
+    await queryClient.cancelQueries({queryKey: ['events', params.id]});
+    const previousEvent = queryClient.getQueryData(['events', params.id]);
+    queryClient.setQueryData(['events', params.id ], newEvent);
+    // the following will go to context in onError function
+    return { previousEvent };
+  },
+  onError: (error, data, context) => {
+    // rollback
+    queryClient.setQueryData(['events', params.id], context.previousEvent);
+  },
+  // like finally block
+  onSettled: () => {
+    queryClient.invalidateQueries(['events', params.id]);
+  }
+});
+
+function handleSubmit = (formData) => {
+  mutate({ id: params.id, event: formData})
+}
+```
+
+By default tanstack query updates the querydata and cache it once the response is received. But if we want to manipulate the data ourselves we can use _queryClient.setQueryData_ method.
+In the above snippets whenever the mutate function is called we are updating the query data with the data that was sent. Rather than waiting till we get a response we are updating it immediately. And in case if the request ended in a failure, i.e. the update was unsuccessful, we have to rollback the data to previous state.
+Using this implementation we didn't have to implement and Loading event and this made the user interaction snappy. This is called Optimistic update.
+
+Note. the _data_ parameter received in _onMutate_ function is exactly same as the paramter we send when calling the _mutate_ function, in this case
+
+```
+data ----> { id: params.id, event: formData }
+```
+
+This will cancel all the queries sent with use queries having the following queryKey, adding this statement will help in removing decrepencies with data.
+
+```
+await queryClient.cancelQueries({queryKey: ['events', params.id]});
+```
+
+Example : Let us assume 2 queries are run one after other.
+
+1. useQuery to get the event 1 data.
+2. updateQuery to update the event 1 data.
+
+while 1st call is still running -
+in 2nd call, we are doing optimistic update and the data of the event 1 is updated to the new data. (update the page with new data)
+Now the 1st call finishes - (updates the page with old data)
+Now the 2nd call finishes - (updates the page with new data)

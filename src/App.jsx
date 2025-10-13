@@ -31,7 +31,7 @@ const router = createBrowserRouter([
     element: <EventDetails />,
     children: [
       {
-        path: "/events/:id/edit",
+        path: "edit",
         element: <EditEvent />,
       },
     ],
