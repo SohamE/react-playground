@@ -11,6 +11,7 @@ export default function NewEventsSection() {
     queryFn: fetchEvents, // accepts a promise.
     // staleTime: 5000,
     // gcTime: 2000,
+    // enabled: true,
   });
 
   let content;

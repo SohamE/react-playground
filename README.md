@@ -162,6 +162,7 @@ const { mutate } = useMutation({
 if _exact_ is marked false, then all the query that includes the key "events" will be invalidated. Which is the right implementation ideally.
 
 _refretchType_: none, this stops refetch the data immediately after invalidation, and the data is only fetched when api call happens.
+By default when cache is invalidated tanstack query immediately refetches the latest data, which might not be needed.In scenarios like "deletion", once data is deleted we clear the cache and we don't need to refetch the same data.
 
 ### Optimistic update
 
@@ -170,6 +171,7 @@ const { mutate } = useMutation({
   mutationFn: updateEvent,
   onMutate: async (data) => {
     const newEvent = data.event;
+    // make sure any other outgoing queries are cancelled with useQuery hook.
     await queryClient.cancelQueries({queryKey: ['events', params.id]});
     const previousEvent = queryClient.getQueryData(['events', params.id]);
     queryClient.setQueryData(['events', params.id ], newEvent);
@@ -190,6 +192,8 @@ function handleSubmit = (formData) => {
   mutate({ id: params.id, event: formData})
 }
 ```
+
+_onMutate_ function works when the call is send and before response is fetched by mutate function.
 
 By default tanstack query updates the querydata and cache it once the response is received. But if we want to manipulate the data ourselves we can use _queryClient.setQueryData_ method.
 In the above snippets whenever the mutate function is called we are updating the query data with the data that was sent. Rather than waiting till we get a response we are updating it immediately. And in case if the request ended in a failure, i.e. the update was unsuccessful, we have to rollback the data to previous state.
